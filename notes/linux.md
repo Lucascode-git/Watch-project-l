@@ -1,3 +1,0 @@
-- Concept : le noyau est le seul à toucher le matériel. Les programmes lui demandent tout, et il refuse selon l'utilisateur : écrire dans /etc avec l'utilisateur ubuntu donne Permission denied.
-- Commande : grep US watchvalue.csv > US.csv filtre les lignes et les écrit dans un nouveau fichier. Le > crée le fichier lui-même, inutile de le créer avant avec touch.
-- Ce qui casse : touch grep US watchvalue.csv > US.csv crée des fichiers vides nommés grep et US, car touch prend chaque mot pour un nom de fichier. Et cd access.log répond Not a directory : cd n'entre que dans un dossier.
