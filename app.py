@@ -14,6 +14,8 @@ API = '/v1.O/api'
 
 @app.route(f'{API}/watch', methods=['GET'])
 def watch_list():
-    all_watchs = list(db.WATCH.find({}))
-    return all_watchs
+    allwatchs = []
+    for watch in db.WATCH.find({}, {'_id':0}):
+        allwatchs.append(watch)
+    return allwatchs
 
