@@ -7,7 +7,7 @@ import statistics
 
 
 app = Flask(__name__)
-
+app.json.sort_keys = False
 
 API = '/v1.0/api'
 
