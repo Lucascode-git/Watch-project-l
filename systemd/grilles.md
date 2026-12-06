@@ -1,0 +1,27 @@
+## Grille d'auto-revue, 1er décembre 2026 : watch-api.service et fiche de décision
+1. Qu'est-ce qui casse en premier, et comment je m'en rendrais compte ?
+Le plus probable : Atlas refuse la connexion parce que mon adresse IP a changé, si je travaille depuis un autre endroit ou si l'IP de ma box change. Atlas a deux serrures, la liste d'accès par IP et les identifiants du .env, et c'est la première qui bloque. Le processus Flask continue de tourner, donc systemctl status affiche « active (running) » : il ne montre rien. C'est journalctl --unit=watch-api -f qui montre les erreurs. Aujourd'hui, rien ne me prévient : je ne m'en rends compte qu'en ouvrant mon URL.
+
+2. Qui peut accéder à quoi, et pourquoi ce droit-là plutôt qu'un plus petit ?
+L'API tourne sous ubuntu, qui a sudo sans mot de passe : une faille dans l'API donne toute la VM. J'accepte ce risque ce soir, parce que la VM n'est joignable que depuis mon Mac. Jeudi, sur le serveur public, l'API reste ouverte, c'est son rôle, mais je ferme l'accès SSH avec une clé et je fais tourner l'API sous un compte dédié sans sudo.
+
+3. Combien ça coûte par mois, et quelle ligne coûte le plus ?
+Serveur Scaleway : environ 6,70 € TTC par mois, à confirmer jeudi, avec le coût de l'IPv4 et des options. Atlas : 0 €. La ligne la plus chère est l'abonnement mensuel du serveur.
+
+4. Quelle option j'ai écartée, et quel est le meilleur argument en sa faveur ?
+EnvironmentFile au lieu du .env. Son meilleur argument : les identifiants sont dans un fichier sous /etc que seul root peut lire. systemd l'ouvre avant de lancer l'API et lui passe les valeurs, mais le compte de l'API ne peut pas ouvrir le fichier lui-même. Cette protection ne vaut que si ce compte n'a pas sudo : je fais donc les deux ensemble jeudi.
+
+5. Si je n'avais que la moitié du temps, qu'est-ce que je couperais ?
+Indispensable : la fiche du service, daemon-reload, enable avec WantedBy, Restart=always, et le redémarrage pour la preuve. Ce qui pouvait attendre : le survol (System V, initramfs) et une partie du rappel allongé. La comparaison des hébergeurs n'est pas à couper : elle a éliminé OVH, trop loin d'Atlas, et m'a donné Hetzner en secours.
+
+
+## Grille d'auto-revue, 6 décembre 2026 : functions.py 
+1. Ce qui casse : une donnée absente ou mal écrite, que ce soit une référence, un état ou le status. Comment je le vois : aujourd'hui, ton total de 217 ; en semaine 4, une erreur renvoyée par la route.
+
+2. Aujourd'hui, mes données de prix sont lues avec un seul compte Atlas, en lecture et écriture. Ses identifiants sont dans le .env, en 600 : seul lucas peut le lire, et donc aussi tout ce qui peut utiliser sudo. En semaine 4, je crée deux comptes Atlas : l'écriture pour le script de chargement, la lecture seule pour l'API, pour que mes annonces ne risquent rien si l'API est attaquée. Sur le serveur, le service tournera sous un compte sans sudo, pour que personne d'autre ne puisse lire ces identifiants. 
+
+3. Le coût : le serveur loué, environ 6 € par mois, c'est la ligne la plus lourde, et le nom de domaine, 10,90 € par an. Dans le code, ce qui coûte le plus, c'est load_listings, qui lit toutes les annonces sur Atlas. L'API calcule donc les 27 fiches une seule fois, à son démarrage, et les garde en mémoire. Après la mise à jour mensuelle, je lance le script de chargement, puis sudo systemctl restart watch-api. Option écartée : ranger les fiches dans Atlas, ce qui coûterait un aller-retour réseau à chaque requête.
+
+4. Option écartée : calculer les filtres sur la médiane de la référence. Son meilleur argument : sur 70 annonces, cette médiane est stable, alors que celle d'une case à deux ou trois annonces ne veut presque rien dire. Je l'ai écartée parce que les prix d'une même référence peuvent s'écarter de plus de 30 % d'un état à l'autre : le test sur le Sheet écartait à tort 4 Submariner neuves.
+
+5. Avec la moitié du temps, je ne couperais que le filtre à 30 % : la médiane résiste déjà aux prix extrêmes. Le reste est le cœur de l'application : sans les cases et les voisines, je n'aurais plus le prix qui correspond à l'état et à la boîte de la montre. 
