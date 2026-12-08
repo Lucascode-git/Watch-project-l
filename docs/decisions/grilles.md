@@ -27,7 +27,7 @@ Indispensable : la fiche du service, daemon-reload, enable avec WantedBy, Restar
 5. Avec la moitié du temps, je ne couperais que le filtre à 30 % : la médiane résiste déjà aux prix extrêmes. Le reste est le cœur de l'application : sans les cases et les voisines, je n'aurais plus le prix qui correspond à l'état et à la boîte de la montre. 
 
 
-## Grille d'auto-revue, 8 décembre 2026 : functions.py 
+## Grille d'auto-revue, 7 décembre 2026 : functions.py 
 1. Ce qui casse en premier. Atlas injoignable au démarrage, à cause de l'URI ou de l'accès réseau. Tu vois ServerSelectionTimeoutError après 3 s dans journalctl, le service ne démarre pas, et systemd réagit selon son Restart. Le plus discret : un chargement qui saute des annonces. Tu le vois dans la ligne INFO du nombre d'annonces chargées et dans les WARNING.
 
 2. Qui accède à quoi. Seul le chargement au démarrage parle à Atlas, avec l'URI du .env. La route lit seulement cases en mémoire. Le journal contient les causes et les saisies refusées, jamais l'URI. La trace ne sort jamais dans la réponse HTTP.
@@ -37,3 +37,7 @@ Indispensable : la fiche du service, daemon-reload, enable avec WantedBy, Restar
 4. Option écartée. La lecture à chaque requête. Son meilleur argument : des données toujours fraîches, sans redémarrage ni oubli après la mise à jour. Tu l'as écartée parce que les données bougent une fois par mois et que chaque requête dépendrait d'Atlas. À revoir si les annonces changeaient plusieurs fois par jour.
 
 5. Avec la moitié du temps. Je garde l'harmonisation commune, les codes 400 et 503 et le chargement au démarrage. Je coupe les tests fins de conversion de prix et les logging.debug détaillés. Ce point est ma proposition, pas ta décision : corrige-le avant de recopier la grille dans ton dépôt.
+
+
+## 8 décembre 2026 : journaux serveur et API
+estimate.log : aucun mécanisme ne le fait tourner (ni journald, ni logrotate). Sur le serveur, il grossira jusqu'à remplir le disque. À décider jeudi matin, quand l'API arrive sur le serveur : écrire au journal, une règle logrotate, ou la rotation par Python.

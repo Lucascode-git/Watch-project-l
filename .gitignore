@@ -6,6 +6,6 @@ __pycache__/
 test.py
 notes/
 .log
-.conf
+docs/
 docs/decisions/0001-lab0-hosting.md
 drilles.md
