@@ -7,3 +7,5 @@ test.py
 notes/
 .log
 .conf
+docs/decisions/0001-lab0-hosting.md
+drilles.md
