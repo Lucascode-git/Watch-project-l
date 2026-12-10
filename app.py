@@ -6,7 +6,7 @@ import datetime
 import statistics
 from functions import build_cases, compute_listing, load_listings, estimate
 import logging
-from pymongo.errors import PyMongoError``
+from pymongo.errors import PyMongoError
 
 logging.basicConfig(
     level=logging.INFO,
