@@ -48,7 +48,7 @@ def watch_list():
         allwatchs.append(watch)
     return allwatchs 
 
-@app.route('/estimate', methods=['GET'])
+@app.route(f'{API}/estimate', methods=['GET'])
 def estimate_route():
     reference = request.args.get('reference')
     condition = request.args.get('condition')
