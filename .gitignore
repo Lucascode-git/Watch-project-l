@@ -8,4 +8,5 @@ notes/
 .log
 docs/
 docs/decisions/0001-lab0-hosting.md
-drilles.md
+grilles.md
+*.log

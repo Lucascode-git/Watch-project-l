@@ -6,9 +6,9 @@ import datetime
 import statistics
 from functions import build_cases, compute_listing, load_listings, estimate
 import logging
+from pymongo.errors import PyMongoError``
 
 logging.basicConfig(
-    filename="watch_api.log",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     force=True,
@@ -17,10 +17,15 @@ logging.basicConfig(
 app = Flask(__name__)
 app.json.sort_keys = False
 
-docs = load_listings(db.WATCH)
-listings = compute_listing(docs)
-cases = build_cases(listings)
-logging.info(f"Loaded {len(listings)} listings, {len(cases)} cases")
+try:
+    docs = load_listings(db.WATCH)
+    listings = compute_listing(docs)
+    cases = build_cases(listings)
+    logging.info(f"Loaded {len(listings)} listings, {len(cases)} cases")
+except PyMongoError:
+    logging.exception("Atlas unreachable at startup")
+    raise
+
 
 API = '/v1.0/api'
 
@@ -31,8 +36,7 @@ def handle_exception(e):
     return {"error": e.name, "description": e.description}, e.code
 
 # FUNCTIONS ----------------------------
-
-
+# In -- function.py --
 
 
 # ROUTES ----------------------------         
@@ -55,7 +59,7 @@ def estimate_route():
         ("condition", condition),
         ("box_papers", box_papers)] if not val or not val.strip()]
     if missing:
-        msg = f"Bad or missing Input: {missing}"
+        msg = f"Bad or missing Input: {', '.join(missing)}"
         app.logger.warning(f"Refused: {msg}")
         return jsonify({"error": msg}), 400
 

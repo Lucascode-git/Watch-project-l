@@ -11,6 +11,13 @@ EXTRAPOLATED = "Price extrapolated from close conditions"
 NO_DATA = "No price available for this condition"
 FEW_LISTINGS = "Few listings: price based on this condition only"
 
+#logging.basicConfig(
+    #filename="watch_api.log",
+    #level=logging.INFO,
+    #format="%(asctime)s - %(levelname)s - %(message)s",
+    #force=True,
+#)
+
 
 def normalize_text(value):
     """Return value without outer spaces and in lower case (condition, box_papers)."""
@@ -99,10 +106,10 @@ def get_neighbors(condition, box_papers):
     return pairs
 
 
-def gather_prices(model_cases, case_list):
+def gather_prices(model_cases, case_set):
     """Return a new list with the prices of all the cases in case_list."""
     gathered = []
-    for condition, box_papers in case_list:
+    for condition, box_papers in case_set:
         gathered = gathered + model_cases.get(condition, {}).get(box_papers, [])
     return gathered
 #print(gather_prices(build_cases(load_listings(db.WATCH))['116610LN'], [('new', 'box papers'),('very good', 'box papers')]))
