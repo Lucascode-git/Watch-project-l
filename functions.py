@@ -3,8 +3,6 @@ from pprint import pprint
 import statistics
 from sample_data import FAKE_LISTINGS
 
-from db import db
-
 CONDITIONS = ["good", "very good", "new"]
 BOX_PAPERS = ["naked", "box or papers only", "box papers"]
 EXTRAPOLATED = "Price extrapolated from close conditions"

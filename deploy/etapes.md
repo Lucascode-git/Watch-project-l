@@ -78,3 +78,41 @@ Check: curl -si 'http://127.0.0.1:5001/v1.0/api/estimate?reference=116610LN&cond
 Result: HTTP/1.1 200 OK {"reference":"116610LN","condition":"new","box_papers":"box papers","listings_count":11,"median_price":18413,"method":"case","warning":null}
 	-> USER         PID CMD
 	   watch-a+   28969 /opt/watch-api/.venv/bin/python3 /opt/watch-api/.venv/bin/flask --app a
+
+# Trajet 1 : de mon Mac à mon API
+## Aujourd'hui (port de l'API fermé au groupe de sécurité)
+### a) Mon Mac vers l'Instance, en SSH
+1. Mac : ssh lucas@195.154.151.205.
+   Application : SSH (espace utilisateur). Transport : TCP vers le port 22 (noyau du Mac).
+   Internet : source = adresse locale du Mac ; destination = 195.154.151.205.
+2. Box : le paquet part en Wi-Fi (couche physique) jusqu'à la box, le routeur de mon réseau local.
+3. Internet : la box l'envoie sur Internet ; l'adresse source vue sur Internet devient l'adresse publique de la box (pourquoi : séance 10, « ? »).
+   Les routeurs ne lisent que l'adresse de destination (couche internet).
+4. Groupe de sécurité Scaleway : lit l'adresse source (internet) et le port (transport).
+   Règle : Accept TCP 22 depuis l'adresse de ma box en /32 → le paquet passe.
+5. Interface réseau de l'Instance : reçoit le paquet à son adresse IPv4 (lue avec ip address).
+6. Noyau de l'Instance : remonte la pile ; internet (c'est bien mon adresse), transport (port 22) → remet les données à sshd.
+7. sshd : vérifie ma clé (authorized_keys) → je suis connecté en lucas.
+
+### b) Sur l'Instance, mon curl vers mon API
+1. curl "localhost:5001/estimate?reference=…" : requête HTTP GET (application), TCP vers le port 5001 (transport), destination localhost = 127.0.0.1 (internet).
+2. Interface lo (bouclage) : le paquet ne sort jamais de la machine ; ni Wi-Fi, ni Internet, ni groupe de sécurité.
+3. Noyau de l'Instance : redescend puis remonte la pile dans la même machine → remet la requête au processus qui écoute sur 5001.
+4. Mon API (sous watch-api, déjà lancée par systemd) : lit la requête HTTP, calcule la fiche avec les annonces chargées en mémoire au démarrage, répond par le même chemin.
+   Aucun appel à Atlas pendant la requête.
+
+## Semaine 5 (avec nginx et le port ouvert) : le trajet d'un utilisateur
+Étapes 1 à 3 identiques (son poste, sa box, Internet).
+4. Groupe de sécurité : laissera passer le port de nginx (séance 9 et semaine 5, « ? »).
+5. à 7. Interface de l'Instance, noyau, puis nginx et mon API (détail en semaine 5).
+
+# Trajet 2 : de mon API à Atlas (une seule fois, au démarrage)
+1. systemd (root) lit /etc/watch-api/watch-api.env (600) et lance python sous watch-api, avec MONGODB_URI dans son environnement.
+2. Mon API (pymongo) lit le nom du cluster dans l'URI et interroge le DNS : fiche SRV _mongodb._tcp.<cluster> → noms et port (27017) des serveurs, puis leurs adresses (application : DNS).
+3. Sortie de l'Instance : TCP vers 27017 (transport) ; source = 195.154.151.205, destination = adresse d'un serveur Atlas (internet).
+   Le paquet sort par l'interface de l'Instance, le réseau de Scaleway puis Internet (route par défaut : encadré 9.5 à 9.7).
+4. Atlas, liste d'accès : l'adresse source 195.154.151.205 est autorisée en /32 → la connexion est acceptée.
+5. Atlas, authentification : utilisateur watch-api-server et son mot de passe (dans l'URI), en lecture seule.
+6. Atlas renvoie les annonces ; mon API les range en mémoire (cases) et écrit une ligne INFO dans le journal.
+   Dès lors, plus aucun appel à Atlas : les requêtes lisent la mémoire.
+Si l'étape 4 échoue : ServerSelectionTimeoutError dans journalctl -u watch-api, puis la relance par systemd.

@@ -41,3 +41,31 @@ Indispensable : la fiche du service, daemon-reload, enable avec WantedBy, Restar
 
 ## 8 décembre 2026 : journaux serveur et API
 estimate.log : aucun mécanisme ne le fait tourner (ni journald, ni logrotate). Sur le serveur, il grossira jusqu'à remplir le disque. À décider jeudi matin, quand l'API arrive sur le serveur : écrire au journal, une règle logrotate, ou la rotation par Python.
+
+# Grille d'auto-revue, 10 décembre 2026 : l'API sur l'Instance
+1. Ce qui casse en premier
+- Atlas refuse l'adresse du serveur : l'API ne démarre pas (journal : « SSL handshake failed »).
+- Une erreur de code poussée arrive telle quelle au git pull : le CI de vendredi l'arrêtera.
+- Les annonces sont chargées au démarrage : après la mise à jour mensuelle, il faut redémarrer.
+- Je m'en rends compte au curl suivant, sans alerte. Cause : sudo journalctl -u watch-api -n 50
+
+2. Qui accède à quoi
+- Fichier du secret : root seul (600) ; systemd le lit et donne l'URI au processus.
+- L'API tourne sous watch-api : sans mot de passe, sans shell, sans sudo, sans écriture dans /opt.
+- Un attaquant dans l'API lit l'URI en mémoire et utilise Atlas avec ses droits ;
+  il ne modifie pas le disque, ne devient pas root, n'entre pas en SSH.
+- Plus petit droit possible : un utilisateur Atlas en lecture sur WATCH seule (à vérifier).
+
+3. Le coût
+- Instance + IPv4 : environ 10 € par mois en continu (prix exact : fiche 0001, à compléter).
+- Arrêtée hors exercices ; ce qui reste facturé à l'arrêt : à vérifier chez Scaleway.
+- Atlas : gratuit.
+
+4. L'option écartée
+- Un fichier de journal : historique long et messages de l'API seule.
+- Choisi : le journal, borné par journald, sans droit d'écriture pour le service.
+  Compensation : journalctl -u watch-api -p 4
+
+5. Avec la moitié du temps
+- Coupé : l'utilisateur Atlas en lecture seule, tant que l'API n'est pas ouverte sur Internet.
+- Jamais coupé : [à compléter, avec la raison]
