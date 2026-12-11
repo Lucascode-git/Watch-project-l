@@ -69,3 +69,15 @@ estimate.log : aucun mécanisme ne le fait tourner (ni journald, ni logrotate). 
 5. Avec la moitié du temps
 - Coupé : l'utilisateur Atlas en lecture seule, tant que l'API n'est pas ouverte sur Internet.
 - Jamais coupé : [à compléter, avec la raison]
+
+# Grille d'auto-revue, 10 décembre 2026 : pytest
+- Ce qui casse en premier. Les noms de clés. Tes tests écrivent price_dollars à la main. Si la colonne change de nom dans Atlas, compute_listing saute toutes les annonces en production, alors que les tests restent verts. Signe à surveiller : une rafale de « Skipped, no price » dans le journal, et un nombre d'annonces chargées qui s'effondre.
+- Qui accède à quoi. Les tests ne touchent ni Atlas, ni le .env, ni le réseau. functions.py s'importe sans connexion, puisque Atlas n'est lu que dans app.py. Le CI n'a donc besoin d'aucun secret.
+- Ce que ça coûte. Moins d'une seconde par lancement. L'entretien porte sur les attendus calculés à la main : ils ne changent pas avec les données du mois, seulement si tes règles du 5 décembre changent.
+- L'option écartée. Tester par la route Flask (client de test) ou contre une base de test. Son meilleur argument : elle teste le vrai chemin, avec la route, les codes HTTP et le journal.
+- Avec la moitié du temps. Je garderais la case valide, un seul refus (la référence), None, les prix illisibles et l'harmonisation. Je couperais les refus de condition et de box_papers : c'est le même mécanisme que la référence.
+* pas ATLAS : 
+- Le réseau peut manquer : le test échoue alors que ton code est juste.
+- La liste d'accès en /32 : la machine qui lance les tests, celle du CI par exemple, n'y est pas, donc Atlas la refuse.
+- Les données changent chaque mois : tes attendus deviendraient faux à chaque mise à jour. Et un test qui contacte la base aurait besoin de l'URI, donc 
+d'un secret de plus à protéger.

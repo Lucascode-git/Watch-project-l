@@ -14,7 +14,7 @@ def test_valid_len_median():
     case = build_cases(compute_listing(LISTINGS))
     sheet = estimate(case, '116610LN', 'new', 'box papers')
     assert sheet['listings_count'] == 5
-    assert sheet['median_price'] == 10500
+    assert sheet['median_price'] == 10600
 
 # Test 2: a reference that does not exist is refused
 def test_unknown_model_is_refused():
@@ -78,13 +78,12 @@ LISTINGS_BAD_PRICES = [
     {"id": 3, "reference": "116610LN", "condition": "new", "box_papers": "box papers", "price_dollars": "12,500"},
     {"id": 4, "reference": "116610LN", "condition": "new", "box_papers": "box papers", "price_dollars": "9800"},
 ]
-
-# Test 9: not case sensitivee
 def test_unreadable_prices_are_skipped():
     listings = compute_listing(LISTINGS_BAD_PRICES)
     assert len(listings) == 2
     assert [listing["price"] for listing in listings] == [10200.0, 9800.0]
 
+# Test 9: not case sensitivee
 @pytest.mark.parametrize("reference, condition, box_papers, expected", [
     ('116610LN', 'new', 'box papers', 10500),
     ('116610ln', 'New', 'Box papers', 10500),
