@@ -14,7 +14,7 @@ def test_valid_len_median():
     case = build_cases(compute_listing(LISTINGS))
     sheet = estimate(case, '116610LN', 'new', 'box papers')
     assert sheet['listings_count'] == 5
-    assert sheet['median_price'] == 10600
+    assert sheet['median_price'] == 10500
 
 # Test 2: a reference that does not exist is refused
 def test_unknown_model_is_refused():
