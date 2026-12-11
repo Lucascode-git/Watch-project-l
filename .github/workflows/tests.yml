@@ -1,4 +1,4 @@
-name: pytest watch-api
+name: tests watch-api
 
 on: [push]
 
