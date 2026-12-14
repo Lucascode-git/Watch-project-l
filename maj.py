@@ -3,9 +3,10 @@ import json
 
 from db import db
 from read_csv import read_listings
-watch_list, rejected = read_listings("Watchprices.csv")
 
 logging.basicConfig(level=logging.INFO)
+
+watch_list, rejected = read_listings("Watchprices.csv")
 
 RETIRED = "retired"
 
@@ -41,6 +42,9 @@ summary = {"read": len(watch_list) + len(rejected),
            "inserted": inserted, "updated": updated,
            "unchanged": unchanged, "skipped": skipped,
            "rejected": rejected}
-           
+
 with open("load_summary.json", "w", encoding="utf-8") as f:
     json.dump(summary, f, indent=2, ensure_ascii=False)
+
+with open('load_summary.json', newline="", encoding='utf-8') as f:
+    print(json.load(f))

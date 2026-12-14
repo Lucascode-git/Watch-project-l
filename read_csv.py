@@ -5,6 +5,7 @@ VALID_REFERENCES = {"116610LN", "116500LN", "126710BLRO"}
 VALID_CONDITIONS = {"GOOD", "VERY GOOD", "NEW"}
 VALID_BOX_PAPERS = {"naked", "box or papers only", "box papers"}
 VALID_STATUS = {"active", "retired"}
+EXPECTED_COLUMNS = {"id", "reference", "condition", "box_papers", "price_dollars", "year", "status", "link"}
 
 
 def to_int(value):
@@ -39,7 +40,7 @@ def clean_row(row):
 
     price = to_int(row["price_dollars"])
     if price is None:
-        raise ValueError(f"unreadable price: {row['price']}")
+        raise ValueError(f"unreadable price: {row['price_dollars']}")
 
     year = to_int(row["year"])  # None allowed: UNKNOW
 
@@ -56,7 +57,11 @@ def read_listings(path):
     rejected = []
     seen_ids = set()
     with open(path, newline="", encoding="utf-8") as f:
-        for line_number, row in enumerate(csv.DictReader(f), start=2):
+        reader = csv.DictReader(f)
+        missing = EXPECTED_COLUMNS - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"missing columns in {path}: {sorted(missing)}")
+        for line_number, row in enumerate(reader, start=2):
             try:
                 item = clean_row(row)
             except ValueError as e:
