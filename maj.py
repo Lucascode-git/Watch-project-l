@@ -1,7 +1,9 @@
 import logging
+import json
 
 from db import db
-from read_csv import watch_list
+from read_csv import read_listings
+watch_list, rejected = read_listings("Watchprices.csv")
 
 logging.basicConfig(level=logging.INFO)
 
@@ -16,14 +18,7 @@ seen_ids = set()
 retired_ids = {doc["id"] for doc in db.WATCH.find({"status": RETIRED}, {"id": 1})}
 
 for w in watch_list:
-    # Rule 1: the same id twice in the CSV
-    if w["id"] in seen_ids:
-        logging.warning("duplicate id %s skipped", w["id"])
-        skipped += 1
-        continue
-    seen_ids.add(w["id"])
-
-    # Rule 2: a retired listing never comes back
+    # Rule: a retired listing never comes back
     if w["id"] in retired_ids and w["status"] != RETIRED:
         logging.warning("id %s is retired, reactivation refused", w["id"])
         skipped += 1
@@ -41,3 +36,11 @@ for w in watch_list:
 
 logging.info("inserted=%s updated=%s unchanged=%s skipped=%s",
              inserted, updated, unchanged, skipped)
+
+summary = {"read": len(watch_list) + len(rejected),
+           "inserted": inserted, "updated": updated,
+           "unchanged": unchanged, "skipped": skipped,
+           "rejected": rejected}
+           
+with open("load_summary.json", "w", encoding="utf-8") as f:
+    json.dump(summary, f, indent=2, ensure_ascii=False)

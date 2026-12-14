@@ -65,6 +65,3 @@ print()
 clean = compute_listing(RAW_DOCS)
 print(len(clean), "listings kept")
 pprint(clean)
-
-
-
