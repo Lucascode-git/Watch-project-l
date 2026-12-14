@@ -1,22 +1,43 @@
-from db import db, client 
+import logging
+
+from db import db
 from read_csv import watch_list
 
+logging.basicConfig(level=logging.INFO)
+
+RETIRED = "retired"
 
 inserted = 0
-maj = 0
-no_change = 0
+updated = 0
+unchanged = 0
+skipped = 0
+
+seen_ids = set()
+retired_ids = {doc["id"] for doc in db.WATCH.find({"status": RETIRED}, {"id": 1})}
 
 for w in watch_list:
-    test = db.WATCH.find_one({'id': w['id']})
-    if test is None: 
-        db.WATCH.insert_one(w)
-        total += 1
-    if test['status'] == w['status']:
-        no_change += 1
-    else:
-        db.WATCH.find_one_and_update({'id': w['id']}, {'$set': {'status': w['status']}})
-        maj += 1
+    # Rule 1: the same id twice in the CSV
+    if w["id"] in seen_ids:
+        logging.warning("duplicate id %s skipped", w["id"])
+        skipped += 1
+        continue
+    seen_ids.add(w["id"])
 
-print('Inserted', inserted)
-print('Maj', maj)
-print('No change', no_change)
+    # Rule 2: a retired listing never comes back
+    if w["id"] in retired_ids and w["status"] != RETIRED:
+        logging.warning("id %s is retired, reactivation refused", w["id"])
+        skipped += 1
+        continue
+
+    # Load: update if it exists, create otherwise
+    result = db.WATCH.update_one({"id": w["id"]}, {"$set": w}, upsert=True)
+
+    if result.upserted_id is not None:
+        inserted += 1
+    elif result.modified_count == 1:
+        updated += 1
+    else:
+        unchanged += 1
+
+logging.info("inserted=%s updated=%s unchanged=%s skipped=%s",
+             inserted, updated, unchanged, skipped)
