@@ -11,3 +11,4 @@ docs/decisions/0001-lab0-hosting.md
 grilles.md
 *.log
 load_summary.json
+Watchprices.csv
