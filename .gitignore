@@ -12,3 +12,4 @@ grilles.md
 *.log
 load_summary.json
 Watchprices.csv
+deploy/

@@ -81,3 +81,32 @@ estimate.log : aucun mécanisme ne le fait tourner (ni journald, ni logrotate). 
 - La liste d'accès en /32 : la machine qui lance les tests, celle du CI par exemple, n'y est pas, donc Atlas la refuse.
 - Les données changent chaque mois : tes attendus deviendraient faux à chaque mise à jour. Et un test qui contacte la base aurait besoin de l'URI, donc 
 d'un secret de plus à protéger.
+
+
+## Grille d'auto-revue : chargement CSV vers Atlas (14 déc.)
+
+1. Ce qui casse en premier, et comment je m'en rends compte
+- Watchprices.csv absent ou mal nommé : FileNotFoundError au lancement, rien n'est chargé.
+- Atlas injoignable (réseau, liste d'accès, URI) : ServerSelectionTimeoutError au premier appel (lecture des annonces retirées), après environ 30 s ; rien n'est chargé.
+- Colonne attendue absente : ValueError « missing columns », avant la première ligne ; rien n'est chargé.
+- Coupure en cours de chargement : arrêt au milieu ; Atlas contient les lignes déjà passées ; relancer est sans risque grâce à l'upsert.
+- Colonne non contrôlée renommée (slug, modele) : aucune erreur, un champ en plus dans Atlas, visible seulement en ouvrant un document ; à ajouter à EXPECTED_COLUMNS.
+- Ligne invalide ou id en double : écartée, WARNING dans le journal, listée dans load_summary.json.
+
+2. Qui peut accéder à quoi, et pourquoi ce droit-là
+- Script de chargement : utilisateur Atlas en lecture-écriture, depuis mon Mac ; URI dans .env, ignoré par Git.
+- API : utilisateur Atlas en lecture seule ; si l'API est compromise, elle ne peut ni modifier ni supprimer une annonce.
+- load_summary.json : dans .gitignore.
+- Watchprices.csv : [dans .gitignore / dans le dépôt], à trancher avant la v0.1 publique.
+
+3. Combien ça coûte, et quelle ligne coûte le plus
+- 0 € aujourd'hui : le script tourne sur mon Mac et Atlas ne facture rien.
+- Coût réel : un appel à Atlas par annonce, soit environ 210 allers-retours par chargement. Avec l'historique sur 5 ans (lab 2), passer à bulk_write.
+
+4. Option écartée
+- Contrôle des id en double dans read_csv.py plutôt que dans maj.py (testable par pytest sans Atlas).
+- Écartée : le garder dans maj.py.
+
+5. Ce que je couperais avec la moitié du temps
+- Le résumé JSON : le bilan est déjà affiché par logging.info.
+- Contre-argument : le journal disparaît avec le terminal ; au lab 2, le collecteur tournera seul la nuit, et seul un fichier gardera la trace du chargement.

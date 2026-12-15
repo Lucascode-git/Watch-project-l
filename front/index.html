@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Watch Value Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Palette from the mockup */
+        :root {
+            --bg: #E7E7E7;
+            --card: #FFFFFF;
+            --ink: #000000;
+            --mute: #83848C;
+            --accent: #52E700;
+            --radius: 22px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "Inter", system-ui, sans-serif;
+        }
+
+        .page {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 4px 20px;
+            border-bottom: 1px solid #cfcfcf;
+            margin-bottom: 20px;
+        }
+
+        .brand {
+            font-weight: 700;
+            letter-spacing: .04em;
+        }
+
+        .tag {
+            font-size: 13px;
+            color: var(--mute);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 28px;
+        }
+
+        .dark {
+            background: var(--ink);
+            color: #fff;
+        }
+
+        h1 {
+            font-size: 34px;
+            font-weight: 500;
+            margin: 0 0 6px;
+        }
+
+        .lead {
+            color: var(--mute);
+            margin: 0 0 24px;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        select {
+            width: 100%;
+            font: inherit;
+            padding: 12px 14px;
+            border: 1px solid #cfcfcf;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        select:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        .error {
+            color: #c62828;
+            font-size: 13px;
+            margin: 0 0 6px;
+        }
+
+        .error:empty {
+            display: none;
+        }
+
+        button {
+            width: 100%;
+            font: inherit;
+            font-weight: 500;
+            padding: 14px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--ink);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+
+        .right {
+            display: grid;
+            gap: 16px;
+            align-content: start;
+        }
+
+        .label {
+            font-size: 14px;
+            color: #bdbdbd;
+            margin: 0 0 10px;
+        }
+
+        .price {
+            font-size: 56px;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        .case {
+            margin: 12px 0 0;
+            color: #bdbdbd;
+            font-size: 14px;
+        }
+
+        .details dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 8px 16px;
+            margin: 0;
+            font-size: 15px;
+        }
+
+        .details dt {
+            color: var(--mute);
+        }
+
+        .details dd {
+            margin: 0;
+        }
+
+        .warning {
+            margin: 16px 0 0;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #f1f1f1;
+            font-size: 14px;
+        }
+
+        .warning:empty {
+            display: none;
+        }
+
+        .hint {
+            color: var(--mute);
+            font-size: 14px;
+            margin: 0;
+        }
+
+        @media (max-width: 760px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .price {
+                font-size: 44px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <header>
+            <span class="brand">WATCH VALUE</span>
+            <span class="tag">US market · asking prices</span>
+        </header>
+
+        <main class="grid">
+            <!-- Left card: the form -->
+            <section class="card">
+                <h1>Estimate your watch</h1>
+                <p class="lead">Median asking price for your exact case: reference, condition, box and papers.</p>
+                <p class="error" id="error-top" role="alert"></p>
+
+                <form id="estimate-form" novalidate>
+                    <div class="field">
+                        <label for="reference">Reference</label>
+                        <p class="error" id="error-reference" role="alert"></p>
+                        <select id="reference" name="reference">
+                            <option value="">Choose a reference</option>
+                            <option value="116610LN">116610LN · Submariner Date</option>
+                            <option value="116500LN">116500LN · Daytona</option>
+                            <option value="126710BLRO">126710BLRO · GMT-Master II</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="condition">Condition</label>
+                        <p class="error" id="error-condition" role="alert"></p>
+                        <select id="condition" name="condition">
+                            <option value="">Choose a condition</option>
+                            <option value="good">Good</option>
+                            <option value="very good">Very good</option>
+                            <option value="new">New</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="box_papers">Box and papers</label>
+                        <p class="error" id="error-box_papers" role="alert"></p>
+                        <select id="box_papers" name="box_papers">
+                            <option value="">Choose box and papers</option>
+                            <option value="naked">Watch only</option>
+                            <option value="box or papers only">Box or papers only</option>
+                            <option value="box papers">Box and papers</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="submit">Get the estimate</button>
+                </form>
+            </section>
+
+            <!-- Right column: the result -->
+            <section class="right" aria-live="polite">
+                <div class="card dark">
+                    <p class="label">Median asking price</p>
+                    <p class="price" id="price">…</p>
+                    <p class="case" id="case">Choose your case to see the price.</p>
+                </div>
+                <div class="card details">
+                    <dl>
+                        <dt>Listings used</dt>
+                        <dd id="count">…</dd>
+                        <dt>Based on</dt>
+                        <dd id="method">…</dd>
+                    </dl>
+                    <p class="warning" id="warning"></p>
+                    <p class="hint">An asking price is not a sale price.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Same origin: nginx serves this page and passes this path to the API.
+        const ESTIMATE_URL = "/v1.0/api/estimate";
+        const FIELDS = ["reference", "condition", "box_papers"];
+
+        // How the API computed the price (the "method" key of the sheet).
+        const METHODS = {
+            case: "Your exact case",
+            case_and_neighbors: "Your case and close cases",
+            case_only: "Your case only",
+            neighbors: "Close cases only",
+        };
+
+        const form = document.getElementById("estimate-form");
+        const button = document.getElementById("submit");
+
+        function clearErrors() {
+            document.getElementById("error-top").textContent = "";
+            FIELDS.forEach((f) => { document.getElementById("error-" + f).textContent = ""; });
+        }
+
+        // Find which fields an API error message is about (empty list: show it at the top).
+        function fieldsOf(message) {
+            const text = message.toLowerCase();
+            if (text.startsWith("bad or missing input:")) return FIELDS.filter((f) => text.includes(f));
+            if (text.startsWith("unknown reference") || text.startsWith("reference")) return ["reference"];
+            if (text.startsWith("unknown condition") || text.startsWith("condition")) return ["condition"];
+            if (text.startsWith("unknown box") || text.startsWith("box_papers")) return ["box_papers"];
+            return [];
+        }
+
+        // Show "code · message" above each field concerned, or at the top of the form.
+        function showError(code, message) {
+            const fields = fieldsOf(message);
+            const line = code + " · " + message;
+            if (fields.length === 0) {
+                document.getElementById("error-top").textContent = line;
+            } else {
+                fields.forEach((f) => { document.getElementById("error-" + f).textContent = line; });
+            }
+        }
+
+        function showSheet(sheet) {
+            const price = sheet.median_price;
+            document.getElementById("price").textContent =
+                price === null ? "No price" : "$" + price.toLocaleString("en-US");
+            document.getElementById("case").textContent =
+                sheet.reference + " · " + sheet.condition + " · " + sheet.box_papers;
+            document.getElementById("count").textContent = sheet.listings_count;
+            document.getElementById("method").textContent = METHODS[sheet.method] || "…";
+            document.getElementById("warning").textContent = sheet.warning || "";
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();                 // stay on this page
+            clearErrors();
+            button.disabled = true;
+
+            const params = new URLSearchParams();
+            FIELDS.forEach((f) => params.append(f, document.getElementById(f).value));
+
+            try {
+                const response = await fetch(ESTIMATE_URL + "?" + params.toString());
+                let data = null;
+                try { data = await response.json(); } catch (e) { data = null; }  // nginx errors are HTML
+
+                if (response.ok && data) {
+                    showSheet(data);
+                } else if (data && data.error) {
+                    showError(response.status, data.error);
+                } else {
+                    showError(response.status, "Service unavailable, please try again later");
+                }
+            } catch (e) {
+                showError(0, "Network error, check your connection");
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>
